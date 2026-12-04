@@ -1,6 +1,4 @@
-import path from "node:path";
 import {
-  app,
   clipboard,
   dialog,
   ipcMain,
@@ -13,6 +11,7 @@ import { bridgeChannels } from "../../constants/bridge";
 import { settings } from "../../constants/settings";
 import { settingsStore } from "../../scripts/settingsStore";
 import { downloadImage } from "../icon/downloadImage";
+import { getLocalAlbumArtPath } from "../icon/localAlbumArtPath";
 import { Logger } from "../logger";
 
 /**
@@ -123,8 +122,7 @@ export function registerRendererBridge(): void {
       } catch {
         return "";
       }
-      const destination = path.join(app.getPath("userData"), "current.jpg");
-      return downloadImage(imageUrl, destination);
+      return downloadImage(imageUrl, getLocalAlbumArtPath());
     },
   );
 }

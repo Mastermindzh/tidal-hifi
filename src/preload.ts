@@ -410,7 +410,9 @@ tidalController.onMediaInfoUpdate(async (newState) => {
     // update the window title with the new info
     applyWindowTitle();
 
-    // Download the best available image for local use
+    // Download the best available image for local use. Clear the previous track's art first so
+    // updates sent while downloading don't pair this track with the old (or half-written) file.
+    currentMediaInfo.localAlbumArt = "";
     let imageUrlToDownload = "";
 
     // Try to download image first, fallback to icon

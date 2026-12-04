@@ -1,12 +1,15 @@
-import type { BrowserWindow } from "electron";
+import path from "node:path";
+import { app, type BrowserWindow } from "electron";
 import Player from "mpris-service";
 
 import { globalEvents } from "../../constants/globalEvents";
 import type { MediaInfo } from "../../models/mediaInfo";
 import { MediaStatus } from "../../models/mediaStatus";
 import { ObjectToDotNotation } from "../../scripts/objectUtilities";
+import { getLocalAlbumArtPath } from "../icon/localAlbumArtPath";
 import { Logger } from "../logger";
 import { convertMicrosecondsToSeconds, convertSecondsToMicroseconds } from "../time/parse";
+import { MprisArtCache } from "./mprisArt";
 import {
   convertMprisLoopToRepeatState,
   convertRepeatStateToMprisLoop,
@@ -16,6 +19,7 @@ import {
 
 export class MprisService {
   private player: Player | null = null;
+  private artCache: MprisArtCache | null = null;
   private currentPosition = 0; // Track current position in seconds
   private lastReportedPosition = 0; // Last position (seconds) we emitted a Seeked signal for
   private lastPositionSampledAt = 0; // Epoch ms when lastReportedPosition was captured
@@ -34,6 +38,11 @@ export class MprisService {
       return;
     }
 
+    this.artCache = new MprisArtCache(
+      getLocalAlbumArtPath(),
+      path.join(app.getPath("userData"), "mpris-art"),
+      Logger.log,
+    );
     this.createMprisPlayer();
   }
 
@@ -333,7 +342,13 @@ export class MprisService {
       const safeTrackId = this.sanitizeTrackIdForDbus(mediaInfo.trackId);
       const safeDuration = this.safeNumber(mediaInfo.durationInSeconds, 0);
       const safeVolume = Math.max(0, Math.min(1, this.safeNumber(mediaInfo.volume, 1.0)));
-      const artUrl = this.resolveArtUrl(mediaInfo.image);
+      // Publish a local copy of the downloaded album art rather than the remote URL: some
+      // clients (e.g. GNOME Shell) load artUrl on their main thread and freeze the desktop.
+      const artUrl =
+        this.artCache?.resolve(
+          mediaInfo.localAlbumArt,
+          `${safeTrackId}:${this.resolveArtUrl(mediaInfo.image)}`,
+        ) ?? "";
 
       // Build a snapshot key from the static track fields.  We intentionally
       // exclude time-varying fields (currentInSeconds, current, status, …) so
