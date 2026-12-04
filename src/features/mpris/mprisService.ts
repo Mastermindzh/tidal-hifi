@@ -6,6 +6,7 @@ import { globalEvents } from "../../constants/globalEvents";
 import type { MediaInfo } from "../../models/mediaInfo";
 import { MediaStatus } from "../../models/mediaStatus";
 import { ObjectToDotNotation } from "../../scripts/objectUtilities";
+import { getLocalAlbumArtPath } from "../icon/localAlbumArtPath";
 import { Logger } from "../logger";
 import { convertMicrosecondsToSeconds, convertSecondsToMicroseconds } from "../time/parse";
 import { MprisArtCache } from "./mprisArt";
@@ -37,7 +38,11 @@ export class MprisService {
       return;
     }
 
-    this.artCache = new MprisArtCache(path.join(app.getPath("userData"), "mpris-art"), Logger.log);
+    this.artCache = new MprisArtCache(
+      getLocalAlbumArtPath(),
+      path.join(app.getPath("userData"), "mpris-art"),
+      Logger.log,
+    );
     this.createMprisPlayer();
   }
 

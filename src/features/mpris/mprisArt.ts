@@ -14,19 +14,28 @@ import { pathToFileURL } from "node:url";
  */
 export class MprisArtCache {
   private current: { coverId: string; uri: string; filePath: string } | null = null;
-
-  constructor(
-    private readonly directory: string,
-    private readonly log: (message: string, error?: unknown) => void = () => {},
-  ) {}
+  private readonly sourcePath: string;
 
   /**
-   * @param localAlbumArt path of the downloaded album art for the current track (may be empty while downloading)
+   * @param sourcePath where the main process downloads the album art; the only file ever copied
+   * @param directory where the per-cover copies are stored
+   */
+  constructor(
+    sourcePath: string,
+    private readonly directory: string,
+    private readonly log: (message: string, error?: unknown) => void = () => {},
+  ) {
+    this.sourcePath = path.resolve(sourcePath);
+  }
+
+  /**
+   * @param localAlbumArt path of the downloaded album art for the current track (may be empty while
+   * downloading). It comes from the renderer, so anything but the known download path is ignored.
    * @param coverId identifier of the cover the local file belongs to (e.g. the remote image URL)
    * @returns a file:// URI to a per-cover copy of the album art, or "" when none is available
    */
   resolve(localAlbumArt: string | undefined, coverId: string): string {
-    if (!localAlbumArt) {
+    if (!localAlbumArt || path.resolve(localAlbumArt) !== this.sourcePath) {
       return "";
     }
 
@@ -39,7 +48,7 @@ export class MprisArtCache {
 
     try {
       mkdirSync(this.directory, { recursive: true });
-      copyFileSync(localAlbumArt, filePath);
+      copyFileSync(this.sourcePath, filePath);
     } catch (error) {
       this.log("Could not copy album art for MPRIS", error);
       return "";
