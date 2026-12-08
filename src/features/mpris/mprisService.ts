@@ -29,11 +29,12 @@ export class MprisService {
 
   constructor(private readonly mainWindow: BrowserWindow) {}
 
-  initialize(): void {
-    if (process.platform !== "linux") {
-      return;
-    }
+  /** MPRIS is a D-Bus interface, which only exists on Linux. */
+  static isSupported(): boolean {
+    return process.platform === "linux";
+  }
 
+  initialize(): void {
     this.createMprisPlayer();
   }
 
