@@ -247,8 +247,6 @@ function createWindow({ x = 0, y = 0, backgroundColor = "white" } = {}) {
       void injectTitlebarStyles(mainWindow.webContents);
     }
   });
-  // Re-apply a user theme live when its file is rewritten on disk.
-  watchSelectedUserTheme(app, onThemeFileChanged);
 
   // Keep the custom titlebar's maximize/restore button in sync with the window.
   const sendMaximizeState = () => {
@@ -423,6 +421,8 @@ function initializeWindowAndServices() {
   createWindow();
   addMenu(mainWindow);
   createSettingsWindow();
+  // Re-apply a user theme live when its file is rewritten on disk.
+  watchSelectedUserTheme(app, onThemeFileChanged);
   if (settingsStore.get(settings.trayIcon)) {
     addTray(mainWindow, { icon });
     refreshTray(mainWindow);
