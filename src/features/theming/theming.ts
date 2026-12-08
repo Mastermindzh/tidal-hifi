@@ -199,7 +199,7 @@ export function resolveThemePath(app: Electron.App, themeId: string): string | n
 
 /**
  * Track keys returned by previous `insertCSS` calls per webContents so we can
- * remove them before re-injecting. `did-finish-load` fires on every same-origin
+ * remove them when re-injecting. `did-finish-load` fires on every same-origin
  * navigation (OAuth redirects, hard reloads, SPA full reloads), and without
  * cleanup each fire would append another full stylesheet to the renderer.
  */
@@ -227,19 +227,11 @@ function currentThemeSignature(): string {
  * Inject theme and custom CSS into a BrowserWindow's webContents via Chromium-level insertCSS.
  * Attach this to the `did-finish-load` event of any window that should be themed.
  *
- * Previously-inserted stylesheets are removed first so repeated invocations
- * (e.g. across navigations) replace rather than stack.
+ * The new stylesheets are inserted before the previous ones are removed, so
+ * repeated invocations (e.g. across navigations or theme file changes) replace
+ * rather than stack, without an unthemed moment in between.
  */
 export async function injectThemeCss(app: Electron.App, webContents: Electron.WebContents) {
-  // Remove any previously-injected CSS so we don't accumulate stylesheets.
-  const previousKeys = insertedCssKeys.get(webContents) ?? [];
-  await Promise.all(
-    previousKeys.map((key) =>
-      // Renderer may have already discarded the stylesheet (e.g. after navigation); ignore.
-      webContents.removeInsertedCSS(key).catch(() => undefined),
-    ),
-  );
-
   const newKeys: string[] = [];
 
   const themeId = settingsStore.get<string, string>(settings.theme);
@@ -264,8 +256,17 @@ export async function injectThemeCss(app: Electron.App, webContents: Electron.We
     newKeys.push(await webContents.insertCSS(autoHideScrollbarCss));
   }
 
+  // Swap the tracked keys before awaiting anything, so an overlapping call
+  // removes these stylesheets rather than leaving them behind.
+  const previousKeys = insertedCssKeys.get(webContents) ?? [];
   insertedCssKeys.set(webContents, newKeys);
   injectedThemeSignature.set(webContents, currentThemeSignature());
+  await Promise.all(
+    previousKeys.map((key) =>
+      // Renderer may have already discarded the stylesheet (e.g. after navigation); ignore.
+      webContents.removeInsertedCSS(key).catch(() => undefined),
+    ),
+  );
 }
 
 /**
