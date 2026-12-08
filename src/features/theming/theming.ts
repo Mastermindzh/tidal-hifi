@@ -283,3 +283,80 @@ export async function injectThemeCssIfChanged(
   }
   await injectThemeCss(app, webContents);
 }
+
+/**
+ * Wait this long after the last file event before re-applying the theme, so a
+ * save that fires several events (write a temp file, rename it over) reloads once.
+ */
+const themeReloadDebounceMs = 150;
+
+/**
+ * The watch on the selected user theme's folder, the file it reacts to, and the
+ * pending debounced reload. Only one theme is selected at a time, so one watch.
+ */
+let themeWatcher: fs.FSWatcher | null = null;
+let watchedThemeFile: string | null = null;
+let themeReloadTimer: NodeJS.Timeout | null = null;
+
+/**
+ * Close the theme watch and drop any reload that is still pending.
+ */
+function stopWatchingTheme() {
+  if (themeReloadTimer) clearTimeout(themeReloadTimer);
+  themeReloadTimer = null;
+  themeWatcher?.close();
+  themeWatcher = null;
+  watchedThemeFile = null;
+}
+
+/**
+ * Re-apply the selected user theme whenever its file changes on disk, so themes
+ * written by other tools (or edited by hand) show up without a reload.
+ *
+ * The theme's folder is watched rather than the file, because many writers
+ * replace the file with a rename, which ends a watch on the file itself. The file
+ * does not need to exist yet. Built-in themes are not watched, and symlinked
+ * theme files are not followed. Safe to call on every settings change: the watch
+ * only moves when the selected theme does.
+ */
+export function watchSelectedUserTheme(app: Electron.App, onChange: () => void): void {
+  const themeId = settingsStore.get<string, string>(settings.theme);
+  const { source, name } = parseThemeId(themeId);
+  const userDir = path.resolve(getUserThemeDirectory(app)) + path.sep;
+  const themeFile = path.resolve(userDir, name);
+
+  if (
+    themeId === "none" ||
+    source === "builtin" ||
+    !isSafeThemeName(name) ||
+    !themeFile.startsWith(userDir)
+  ) {
+    if (themeWatcher) Logger.log("Stopped watching the theme for changes");
+    stopWatchingTheme();
+    return;
+  }
+  if (themeFile === watchedThemeFile) return;
+
+  stopWatchingTheme();
+  const fileName = path.basename(themeFile);
+  try {
+    themeWatcher = fs.watch(path.dirname(themeFile), { persistent: false }, (_event, changed) => {
+      // Some platforms don't report which file changed; reload to be safe.
+      if (changed && String(changed) !== fileName) return;
+      if (themeReloadTimer) clearTimeout(themeReloadTimer);
+      themeReloadTimer = setTimeout(() => {
+        themeReloadTimer = null;
+        onChange();
+      }, themeReloadDebounceMs);
+    });
+  } catch (error) {
+    Logger.log(`Failed to watch theme file: ${themeFile}`, error);
+    return;
+  }
+  themeWatcher.on("error", (error) => {
+    Logger.log(`Stopped watching theme file after an error: ${themeFile}`, error);
+    stopWatchingTheme();
+  });
+  watchedThemeFile = themeFile;
+  Logger.log(`Watching theme "${themeId}" for changes: ${themeFile}`);
+}

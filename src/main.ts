@@ -18,7 +18,11 @@ import { Logger } from "./features/logger";
 import { addAltKeyMenuBarHandler } from "./features/menuBar/altMenuBar";
 import { MprisService } from "./features/mpris/mprisService";
 import { SharingService } from "./features/sharingService/sharingService";
-import { injectThemeCss, injectThemeCssIfChanged } from "./features/theming/theming";
+import {
+  injectThemeCss,
+  injectThemeCssIfChanged,
+  watchSelectedUserTheme,
+} from "./features/theming/theming";
 import { isLaunchData, resolveLaunchTarget, type LaunchData } from "./features/tidal/launchTarget";
 import { tidalUrl } from "./features/tidal/url";
 import { injectTitlebarStyles } from "./features/titlebar/titlebar";
@@ -183,6 +187,16 @@ function configureUserAgent() {
   }
 }
 
+/**
+ * The selected user theme's file changed on disk: re-apply it in every themed window.
+ */
+function onThemeFileChanged() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    void injectThemeCss(app, mainWindow.webContents);
+  }
+  refreshSettingsWindowTheme(true);
+}
+
 function createWindow({ x = 0, y = 0, backgroundColor = "white" } = {}) {
   // Transparency is opt-in and never enabled on macOS (it caused issues there).
   const transparent = isWindowTransparencyEnabled();
@@ -233,6 +247,8 @@ function createWindow({ x = 0, y = 0, backgroundColor = "white" } = {}) {
       void injectTitlebarStyles(mainWindow.webContents);
     }
   });
+  // Re-apply a user theme live when its file is rewritten on disk.
+  watchSelectedUserTheme(app, onThemeFileChanged);
 
   // Keep the custom titlebar's maximize/restore button in sync with the window.
   const sendMaximizeState = () => {
@@ -520,6 +536,8 @@ ipcMain.on(globalEvents.storeChanged, () => {
   // changes apply live without flickering the window on unrelated settings.
   void injectThemeCssIfChanged(app, mainWindow.webContents);
   refreshSettingsWindowTheme();
+  // The selected theme may have changed, so move the file watch along with it.
+  watchSelectedUserTheme(app, onThemeFileChanged);
 
   // Notify the main renderer so it can re-apply settings that are otherwise only
   // read at startup (hotkeys, window title).
