@@ -199,7 +199,7 @@ export function resolveThemePath(app: Electron.App, themeId: string): string | n
 
 /**
  * Track keys returned by previous `insertCSS` calls per webContents so we can
- * remove them before re-injecting. `did-finish-load` fires on every same-origin
+ * remove them when re-injecting. `did-finish-load` fires on every same-origin
  * navigation (OAuth redirects, hard reloads, SPA full reloads), and without
  * cleanup each fire would append another full stylesheet to the renderer.
  */
@@ -227,19 +227,11 @@ function currentThemeSignature(): string {
  * Inject theme and custom CSS into a BrowserWindow's webContents via Chromium-level insertCSS.
  * Attach this to the `did-finish-load` event of any window that should be themed.
  *
- * Previously-inserted stylesheets are removed first so repeated invocations
- * (e.g. across navigations) replace rather than stack.
+ * The new stylesheets are inserted before the previous ones are removed, so
+ * repeated invocations (e.g. across navigations or theme file changes) replace
+ * rather than stack, without an unthemed moment in between.
  */
 export async function injectThemeCss(app: Electron.App, webContents: Electron.WebContents) {
-  // Remove any previously-injected CSS so we don't accumulate stylesheets.
-  const previousKeys = insertedCssKeys.get(webContents) ?? [];
-  await Promise.all(
-    previousKeys.map((key) =>
-      // Renderer may have already discarded the stylesheet (e.g. after navigation); ignore.
-      webContents.removeInsertedCSS(key).catch(() => undefined),
-    ),
-  );
-
   const newKeys: string[] = [];
 
   const themeId = settingsStore.get<string, string>(settings.theme);
@@ -264,8 +256,17 @@ export async function injectThemeCss(app: Electron.App, webContents: Electron.We
     newKeys.push(await webContents.insertCSS(autoHideScrollbarCss));
   }
 
+  // Swap the tracked keys before awaiting anything, so an overlapping call
+  // removes these stylesheets rather than leaving them behind.
+  const previousKeys = insertedCssKeys.get(webContents) ?? [];
   insertedCssKeys.set(webContents, newKeys);
   injectedThemeSignature.set(webContents, currentThemeSignature());
+  await Promise.all(
+    previousKeys.map((key) =>
+      // Renderer may have already discarded the stylesheet (e.g. after navigation); ignore.
+      webContents.removeInsertedCSS(key).catch(() => undefined),
+    ),
+  );
 }
 
 /**
@@ -282,4 +283,81 @@ export async function injectThemeCssIfChanged(
     return;
   }
   await injectThemeCss(app, webContents);
+}
+
+/**
+ * Wait this long after the last file event before re-applying the theme, so a
+ * save that fires several events (write a temp file, rename it over) reloads once.
+ */
+const themeReloadDebounceMs = 150;
+
+/**
+ * The watch on the selected user theme's folder, the file it reacts to, and the
+ * pending debounced reload. Only one theme is selected at a time, so one watch.
+ */
+let themeWatcher: fs.FSWatcher | null = null;
+let watchedThemeFile: string | null = null;
+let themeReloadTimer: NodeJS.Timeout | null = null;
+
+/**
+ * Close the theme watch and drop any reload that is still pending.
+ */
+function stopWatchingTheme() {
+  if (themeReloadTimer) clearTimeout(themeReloadTimer);
+  themeReloadTimer = null;
+  themeWatcher?.close();
+  themeWatcher = null;
+  watchedThemeFile = null;
+}
+
+/**
+ * Re-apply the selected user theme whenever its file changes on disk, so themes
+ * written by other tools (or edited by hand) show up without a reload.
+ *
+ * The theme's folder is watched rather than the file, because many writers
+ * replace the file with a rename, which ends a watch on the file itself. The file
+ * does not need to exist yet. Built-in themes are not watched, and symlinked
+ * theme files are not followed. Safe to call on every settings change: the watch
+ * only moves when the selected theme does.
+ */
+export function watchSelectedUserTheme(app: Electron.App, onChange: () => void): void {
+  const themeId = settingsStore.get<string, string>(settings.theme);
+  const { source, name } = parseThemeId(themeId);
+  const userDir = path.resolve(getUserThemeDirectory(app)) + path.sep;
+  const themeFile = path.resolve(userDir, name);
+
+  if (
+    themeId === "none" ||
+    source === "builtin" ||
+    !isSafeThemeName(name) ||
+    !themeFile.startsWith(userDir)
+  ) {
+    if (themeWatcher) Logger.log("Stopped watching the theme for changes");
+    stopWatchingTheme();
+    return;
+  }
+  if (themeFile === watchedThemeFile) return;
+
+  stopWatchingTheme();
+  const fileName = path.basename(themeFile);
+  try {
+    themeWatcher = fs.watch(path.dirname(themeFile), { persistent: false }, (_event, changed) => {
+      // Some platforms don't report which file changed; reload to be safe.
+      if (changed && String(changed) !== fileName) return;
+      if (themeReloadTimer) clearTimeout(themeReloadTimer);
+      themeReloadTimer = setTimeout(() => {
+        themeReloadTimer = null;
+        onChange();
+      }, themeReloadDebounceMs);
+    });
+  } catch (error) {
+    Logger.log(`Failed to watch theme file: ${themeFile}`, error);
+    return;
+  }
+  themeWatcher.on("error", (error) => {
+    Logger.log(`Stopped watching theme file after an error: ${themeFile}`, error);
+    stopWatchingTheme();
+  });
+  watchedThemeFile = themeFile;
+  Logger.log(`Watching theme "${themeId}" for changes: ${themeFile}`);
 }
