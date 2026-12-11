@@ -26,9 +26,6 @@ linux:
     - snap
     # castlabs does not provide a freebsd-arm64 Electron build.
     - freebsd
+# Used by build-wl. build-win uses electron-builder.win.yml, which adds EVS signing.
 win:
   target: msi
-  icon: icon.png
-  artifactName: "tidalhifi"
-  appId: com.rickvanlieshout.tidalhifi
-  executableName: tidalhifi
