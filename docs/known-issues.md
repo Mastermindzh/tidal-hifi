@@ -66,10 +66,12 @@ If you see a "Subscribe" button or notice that account-related features aren't w
 
 ## DRM not working on Windows (error S6007)
 
-Most Windows users run into DRM issues when trying to use TIDAL Hi-Fi.
-Nothing I can do about that I'm afraid... Tidal is working on removing/changing DRM so when they finish with that we can give it another shot.
+On Windows and macOS, TIDAL's DRM (Widevine) expects the app to carry a production [VMP signature](https://github.com/castlabs/electron-releases/wiki/VMP). Without one, playback stops with error `S6007` shortly after a track starts.
 
-Until then you'll have to use the official app unfortunately.
+The Windows and macOS release builds are signed through [castlabs EVS](https://github.com/castlabs/electron-releases/wiki/EVS) by the release workflow. If you still run into this error:
+
+- **On a release build**: update to the latest release, older releases are not signed.
+- **On a build you made yourself**: local builds are not signed. To sign one you need your own (free) EVS account: install the EVS client, log in with `python3 -m castlabs_evs.account reauth` and build with `ENABLE_EVS_SIGNING=true`.
 
 ## Discord RPC not working with Flatpak and native Discord
 

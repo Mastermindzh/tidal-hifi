@@ -1,6 +1,7 @@
 const { execFileSync } = require("node:child_process");
 
-// Electron Builder hook entry point.
+// Electron Builder hook that VMP signs the app through castLabs EVS.
+// The commands and flags used here come from https://github.com/castlabs/electron-releases/wiki/EVS
 // `context` contains build metadata such as the output directory and target platform.
 exports.default = async function (context) {
   const { appOutDir, electronPlatformName } = context;
@@ -12,21 +13,11 @@ exports.default = async function (context) {
     return;
   }
 
-  // Feature flag: signing only happens when explicitly enabled.
+  // Feature flag: signing only happens when explicitly enabled (the release workflow).
+  // Local builds skip it.
   const enableEvs = process.env.ENABLE_EVS_SIGNING === "true";
   if (!enableEvs) {
     console.log(`Skipping EVS signing for ${electronPlatformName} (ENABLE_EVS_SIGNING != true)`);
-    return;
-  }
-
-  // Read EVS credentials and config from environment variables.
-  const EVS_ACCOUNT_NAME = process.env.EVS_ACCOUNT_NAME;
-  const EVS_PASSWD = process.env.EVS_PASSWD;
-  const EVS_NO_ASK = process.env.EVS_NO_ASK ?? "1";
-
-  // If credentials are missing, do not attempt signing.
-  if (!EVS_ACCOUNT_NAME || !EVS_PASSWD) {
-    console.log(`Skipping EVS signing for ${electronPlatformName} (missing EVS credentials)`);
     return;
   }
 
@@ -45,14 +36,8 @@ exports.default = async function (context) {
 
   // Run the signing command synchronously so the build waits for completion.
   // `stdio: "inherit"` forwards output directly to the current process for visibility.
-  // The EVS credentials are passed through the child process environment.
-  execFileSync(python, args, {
-    stdio: "inherit",
-    env: {
-      ...process.env,
-      EVS_ACCOUNT_NAME,
-      EVS_PASSWD,
-      EVS_NO_ASK,
-    },
-  });
+  // No credentials are passed: `castlabs_evs.account reauth` has to run first, it caches
+  // the authorization tokens that `sign-pkg` uses. With `-n` a missing token fails the
+  // build instead of prompting, so an enabled build is never silently left unsigned.
+  execFileSync(python, args, { stdio: "inherit" });
 };

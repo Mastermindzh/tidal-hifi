@@ -8,3 +8,6 @@ linux:
     - AppImage
     - snap
     - freebsd
+# Used by build-wl. build-win uses electron-builder.win.yml, which adds EVS signing.
+win:
+  target: msi

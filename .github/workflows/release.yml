@@ -53,9 +53,6 @@ jobs:
     runs-on: macos-latest
     env:
       ENABLE_EVS_SIGNING: "true"
-      EVS_ACCOUNT_NAME: ${{ secrets.EVS_ACCOUNT_NAME }}
-      EVS_PASSWD: ${{ secrets.EVS_PASSWD }}
-      EVS_NO_ASK: "1"
     steps:
       - uses: actions/checkout@master
       - uses: actions/setup-node@master
@@ -68,6 +65,10 @@ jobs:
       - name: Install castlabs EVS
         run: python3 -m pip install --upgrade castlabs-evs
       - name: Refresh EVS auth
+        # Only this step gets the credentials; the build signs with the tokens it caches.
+        env:
+          EVS_ACCOUNT_NAME: ${{ secrets.EVS_ACCOUNT_NAME }}
+          EVS_PASSWD: ${{ secrets.EVS_PASSWD }}
         run: python3 -m castlabs_evs.account -n reauth
       - run: npm run build-mac
       - name: Zip the .app bundle
@@ -85,9 +86,6 @@ jobs:
     runs-on: windows-latest
     env:
       ENABLE_EVS_SIGNING: "true"
-      EVS_ACCOUNT_NAME: ${{ secrets.EVS_ACCOUNT_NAME }}
-      EVS_PASSWD: ${{ secrets.EVS_PASSWD }}
-      EVS_NO_ASK: "1"
     steps:
       - uses: actions/checkout@master
       - uses: actions/setup-node@master
@@ -100,6 +98,10 @@ jobs:
       - name: Install castlabs EVS
         run: py -3 -m pip install --upgrade castlabs-evs
       - name: Refresh EVS auth
+        # Only this step gets the credentials; the build signs with the tokens it caches.
+        env:
+          EVS_ACCOUNT_NAME: ${{ secrets.EVS_ACCOUNT_NAME }}
+          EVS_PASSWD: ${{ secrets.EVS_PASSWD }}
         run: py -3 -m castlabs_evs.account -n reauth
       - run: npm run build-win
       - uses: actions/upload-artifact@v4
