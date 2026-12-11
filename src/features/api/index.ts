@@ -5,6 +5,7 @@ import swaggerUi from "swagger-ui-express";
 
 import { settings } from "../../constants/settings";
 import { settingsStore } from "../../scripts/settingsStore";
+import { Logger } from "../logger";
 import { addCurrentInfo } from "./features/current";
 import { addHealthEndpoint } from "./features/health";
 import { addPlaybackControl } from "./features/player";
@@ -20,6 +21,16 @@ export const startApi = (mainWindow: BrowserWindow) => {
   const port = settingsStore.get<string, number>(settings.apiSettings.port);
   const hostname = settingsStore.get<string, string>(settings.apiSettings.hostname) ?? "127.0.0.1";
 
+  // Called from an async "ready" handler, so a sync throw here would otherwise fail silently.
+  try {
+    createApi(mainWindow, port, hostname);
+  } catch (error) {
+    Logger.log("Api failed to start", error);
+    dialog.showErrorBox("Api failed to start.", String(error));
+  }
+};
+
+const createApi = (mainWindow: BrowserWindow, port: number, hostname: string) => {
   const expressApp = express();
   expressApp.use(cors());
   expressApp.use(express.json());
@@ -40,12 +51,16 @@ export const startApi = (mainWindow: BrowserWindow) => {
   addRemoteControl(expressApp);
 
   const expressInstance = expressApp.listen(port, hostname);
-  expressInstance.on("error", (e: { code: string }) => {
-    let message = e.code;
+  expressInstance.on("listening", () => {
+    Logger.log(`Api listening on ${hostname}:${port}`);
+  });
+  expressInstance.on("error", (e: NodeJS.ErrnoException) => {
+    let message = e.code ?? e.message;
     if (e.code === "EADDRINUSE") {
       message = `Port ${port} in use.`;
     }
 
+    Logger.log("Api failed to start", e);
     dialog.showErrorBox("Api failed to start.", message);
   });
 };
