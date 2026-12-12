@@ -1,6 +1,6 @@
 import path from "node:path";
 import { initialize } from "@electron/remote/main";
-import { app, BrowserWindow, components, ipcMain, screen, session, shell } from "electron";
+import { app, BrowserWindow, components, dialog, ipcMain, screen, session, shell } from "electron";
 
 import { globalEvents } from "./constants/globalEvents";
 import { settings } from "./constants/settings";
@@ -433,7 +433,7 @@ function initializeWindowAndServices() {
   if (settingsStore.get(settings.enableDiscord)) {
     initRPC();
   }
-  if (settingsStore.get(settings.mpris)) {
+  if (settingsStore.get(settings.mpris) && MprisService.isSupported()) {
     mprisService = new MprisService(mainWindow);
     mprisService.initialize();
   }
@@ -454,7 +454,13 @@ app.on("ready", async () => {
     setupAdBlock();
     Logger.log("components ready:", components.status());
 
-    initializeWindowAndServices();
+    // Errors in this async handler would otherwise be silently swallowed.
+    try {
+      initializeWindowAndServices();
+    } catch (error) {
+      Logger.log("Failed to initialize window and services", error);
+      dialog.showErrorBox("TIDAL Hi-Fi failed to start correctly.", String(error));
+    }
   } else {
     gracefulExit();
   }
@@ -550,7 +556,7 @@ ipcMain.on(globalEvents.storeChanged, () => {
   }
 
   // Handle MPRIS settings changes
-  if (settingsStore.get(settings.mpris) && !mprisService) {
+  if (settingsStore.get(settings.mpris) && !mprisService && MprisService.isSupported()) {
     mprisService = new MprisService(mainWindow);
     mprisService.initialize();
     Logger.log("MPRIS service enabled and initialized");

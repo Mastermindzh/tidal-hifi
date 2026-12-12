@@ -1,7 +1,7 @@
 import { app, BrowserWindow, Menu } from "electron";
 
 import { isWindowTransparencyEnabled } from "../features/windowTransparency/windowTransparency";
-import name from "./../constants/values";
+import values from "./../constants/values";
 import { showSettingsWindow } from "./settings";
 
 const isMac = process.platform === "darwin";
@@ -52,7 +52,7 @@ export const getMenu = (mainWindow: BrowserWindow) => {
     ...(isMac
       ? [
           {
-            label: name,
+            label: values.name,
             submenu: [
               settingsMenuEntry,
               { type: "separator" },
