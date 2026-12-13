@@ -15,6 +15,12 @@ export interface MediaSessionControllerOptions {
   fallbackDomControllerOptions?: DomControllerOptions;
 }
 
+/**
+ * How long to hold updates while the MediaSession and the DOM footer show different tracks,
+ * before publishing anyway (in case a title is formatted differently in the two places).
+ */
+const MAX_TRACK_SYNC_WAIT_MS = 3000;
+
 export class MediaSessionController implements TidalController<MediaSessionControllerOptions> {
   private updateSubscriber!: (state: Partial<MediaInfo>) => void;
   private mediaSession: MediaSession | null = null;
@@ -22,6 +28,8 @@ export class MediaSessionController implements TidalController<MediaSessionContr
   private intervalId?: NodeJS.Timeout;
   private lastMediaInfo: Partial<MediaInfo> = {};
   private supportsMediaSession: boolean = false;
+  private unsyncedTracks?: string;
+  private unsyncedSince = 0;
   private readonly fallbackDomController: DomTidalController;
 
   constructor() {
@@ -61,6 +69,10 @@ export class MediaSessionController implements TidalController<MediaSessionContr
         const mediaMetadata = navigator.mediaSession?.metadata;
 
         if (mediaMetadata) {
+          if (!this.isDomInSyncWithMediaSession()) {
+            return;
+          }
+
           const current = this.getCurrentTime();
           const duration = this.getDuration();
 
@@ -108,6 +120,38 @@ export class MediaSessionController implements TidalController<MediaSessionContr
         );
       }
     }, this.refreshInterval);
+  }
+
+  /**
+   * The title and artwork come from the MediaSession, but the artists (and track ID) come from
+   * the DOM footer. On a track change one of the two updates up to a second before the other, so
+   * an update in between would pair one track's title with another track's artists (and send an
+   * extra notification). Hold updates until both show the same track (same title and primary
+   * artist), or for at most MAX_TRACK_SYNC_WAIT_MS.
+   */
+  private isDomInSyncWithMediaSession(): boolean {
+    const sessionTrack = [this.getTitle(), navigator.mediaSession?.metadata?.artist ?? ""].map(
+      (value) => value.trim(),
+    );
+    const domTrack = [
+      this.fallbackDomController.getTitle(),
+      this.fallbackDomController.getArtists()[0] ?? "",
+    ].map((value) => value.trim());
+
+    const inSync = sessionTrack.every(
+      (value, index) => !value || !domTrack[index] || value === domTrack[index],
+    );
+    if (inSync) {
+      this.unsyncedTracks = undefined;
+      return true;
+    }
+
+    const tracks = JSON.stringify([sessionTrack, domTrack]);
+    if (this.unsyncedTracks !== tracks) {
+      this.unsyncedTracks = tracks;
+      this.unsyncedSince = Date.now();
+    }
+    return Date.now() - this.unsyncedSince >= MAX_TRACK_SYNC_WAIT_MS;
   }
 
   private stopPolling(): void {
