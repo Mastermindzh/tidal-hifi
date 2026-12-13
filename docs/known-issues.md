@@ -15,6 +15,7 @@ This document lists known bugs and issues with Tidal Hi-Fi along with workaround
   - [Subscribe button showing and/or account details not working](#subscribe-button-showing-andor-account-details-not-working)
     - [2-minute (~110 second) startup delay](#2-minute-110-second-startup-delay)
   - [DRM not working on Windows (error S6007)](#drm-not-working-on-windows-error-s6007)
+  - [macOS refuses to open the app ("Not Opened" or "damaged")](#macos-refuses-to-open-the-app-not-opened-or-damaged)
   - [Discord RPC not working with native Discord/Vesktop and Flatpak TIDAL Hi-Fi](#discord-rpc-not-working-with-native-discordvesktop-and-flatpak-tidal-hi-fi)
   - [Discord RPC not working between Flatpaks (TIDAL Hi-Fi + Discord/Vesktop)](#discord-rpc-not-working-between-flatpaks-tidal-hi-fi--discordvesktop)
   - [Volume resets on restart](#volume-resets-on-restart)
@@ -88,6 +89,19 @@ The Windows and macOS release builds are signed through [castlabs EVS](https://g
 
 - **On a release build**: update to the latest release, older releases are not signed.
 - **On a build you made yourself**: local builds are not signed. To sign one you need your own (free) EVS account: install the EVS client, log in with `python3 -m castlabs_evs.account reauth` and build with `ENABLE_EVS_SIGNING=true`.
+
+## macOS refuses to open the app ("Not Opened" or "damaged")
+
+TIDAL Hi-Fi is not notarized by Apple (that requires a paid Apple Developer account), so macOS blocks the first launch of a downloaded build. Which dialog you get depends on the release:
+
+- **"tidal-hifi" Not Opened**, "Apple could not verify "tidal-hifi" is free of malware": click **Done**, open **System Settings → Privacy & Security**, scroll down to **Security** and click **Open Anyway**. macOS only offers that button for a while after the blocked launch. Or use the command below.
+- **"tidal-hifi" is damaged and can't be opened**: shown for releases that are not code signed at all, such as 9.0.1. This dialog has no way past it, use the command below.
+
+### command to fix
+
+```bash
+xattr -dr com.apple.quarantine /Applications/tidal-hifi.app
+```
 
 ## Discord RPC not working with native Discord/Vesktop and Flatpak TIDAL Hi-Fi
 
