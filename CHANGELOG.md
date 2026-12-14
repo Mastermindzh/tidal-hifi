@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - macOS: the tray icon was drawn at its full size, making it huge or pushing it out of the menu bar entirely. Icons taller than the menu bar are now scaled down (#1035)
 - macOS: fixed the application menu label and stopped creating the Linux-only MPRIS service on other platforms. Errors during startup, including the API failing to start, are now logged and shown in a dialog instead of being silently swallowed (#1035)
 - macOS: the app is now ad-hoc code signed. Unsigned builds, such as 9.0.1, are reported by macOS as "damaged" after downloading; signed ones get the regular "could not verify" prompt instead, see [known issues](./docs/known-issues.md#macos-refuses-to-open-the-app-not-opened-or-damaged).
+- GNOME Shell freezing on every track change and play/pause while MPRIS is enabled: the new advanced setting "Local MPRIS album art" publishes the downloaded album art instead of the remote image URL (#1029). Album art is now downloaded to `album-art/` in the config folder, one file per cover, and cleaned up on startup.
+- Security: the API's `/current/image` endpoint and desktop notifications now only read the downloaded album art, instead of any file path reported by the web page.
 
 ## [9.0.1]
 

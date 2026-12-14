@@ -10,8 +10,7 @@ import {
 import { bridgeChannels } from "../../constants/bridge";
 import { settings } from "../../constants/settings";
 import { settingsStore } from "../../scripts/settingsStore";
-import { downloadImage } from "../icon/downloadImage";
-import { getLocalAlbumArtPath } from "../icon/localAlbumArtPath";
+import { downloadAlbumArt, isAlbumArtPath } from "../icon/albumArt";
 import { Logger } from "../logger";
 
 /**
@@ -41,7 +40,8 @@ interface NotificationPayload {
  * full-resolution art just fine.
  */
 function resolveNotificationIcon(icon?: string): string | Electron.NativeImage | undefined {
-  if (!icon) {
+  // The icon path comes from the renderer, so only accept our own album art files.
+  if (!isAlbumArtPath(icon)) {
     return undefined;
   }
 
@@ -122,7 +122,12 @@ export function registerRendererBridge(): void {
       } catch {
         return "";
       }
-      return downloadImage(imageUrl, getLocalAlbumArtPath());
+      try {
+        return await downloadAlbumArt(imageUrl);
+      } catch (error) {
+        Logger.log("Failed to download album art:", error);
+        return "";
+      }
     },
   );
 }

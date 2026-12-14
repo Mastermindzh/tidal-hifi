@@ -2,6 +2,7 @@ import fs from "node:fs";
 import type { Request, Response, Router } from "express";
 
 import { mediaInfo } from "../../../scripts/mediaInfo";
+import { isAlbumArtPath } from "../../icon/albumArt";
 
 export const addCurrentInfo = (expressApp: Router) => {
   /**
@@ -89,7 +90,7 @@ export const addCurrentInfo = (expressApp: Router) => {
    *         duration: "3:45"
    *         durationInSeconds: 225
    *         image: "https://example.com/sample-image.jpg"
-   *         localAlbumArt: "/path/to/downloaded/current.jpg"
+   *         localAlbumArt: "/path/to/album-art/0123456789abcdef.jpg"
    *         favorite: true
    *         player:
    *           status: "playing"
@@ -182,7 +183,8 @@ export const addCurrentInfo = (expressApp: Router) => {
 };
 
 export const getCurrentImage = (_req: Request, res: Response) => {
-  const imagePath = mediaInfo.localAlbumArt;
+  // localAlbumArt is reported by the renderer, so only ever serve our own album art files.
+  const imagePath = isAlbumArtPath(mediaInfo.localAlbumArt) ? mediaInfo.localAlbumArt : "";
 
   if (!imagePath) {
     const remoteUrl = mediaInfo.image || mediaInfo.icon;

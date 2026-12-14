@@ -423,10 +423,15 @@ tidalController.onMediaInfoUpdate(async (newState) => {
     }
 
     if (imageUrlToDownload) {
-      currentMediaInfo.localAlbumArt = await ipcRenderer.invoke(
+      const localAlbumArt = await ipcRenderer.invoke(
         bridgeChannels.downloadAlbumArt,
         imageUrlToDownload,
       );
+      // A newer track started while downloading; its own update handles the album art.
+      if (currentSong !== songDashArtistTitle) {
+        return;
+      }
+      currentMediaInfo.localAlbumArt = localAlbumArt;
     } else {
       currentMediaInfo.localAlbumArt = "";
     }

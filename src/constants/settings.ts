@@ -16,6 +16,7 @@ export const settings = {
     userAgent: "advanced.userAgent",
     controllerType: "advanced.controllerType",
     notificationImageDownscaling: "advanced.notificationImageDownscaling",
+    mprisLocalAlbumArt: "advanced.mprisLocalAlbumArt",
   },
   api: "api",
   apiSettings: {

@@ -7,6 +7,7 @@ import { settings } from "./constants/settings";
 import values from "./constants/values";
 import { startApi } from "./features/api";
 import { setDefaultFlags, setManagedFlagsFromSettings } from "./features/flags/flags";
+import { clearAlbumArt } from "./features/icon/albumArt";
 import {
   acquireInhibitorIfInactive,
   releaseInhibitorIfActive,
@@ -450,6 +451,9 @@ app.on("ready", async () => {
   if (isMainInstance() || isMultipleInstancesAllowed()) {
     await components.whenReady();
     initialize();
+    if (isMainInstance()) {
+      clearAlbumArt();
+    }
 
     setupAdBlock();
     Logger.log("components ready:", components.status());
