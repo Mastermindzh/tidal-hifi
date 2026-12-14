@@ -39,6 +39,7 @@ const defaultSettings = {
     controllerType: "mediaSessionController",
     userAgent: values.defaultUserAgent,
     notificationImageDownscaling: false,
+    mprisLocalAlbumArt: false,
   },
   api: true,
   apiSettings: {
@@ -201,7 +202,10 @@ const migrations: NonNullable<Store.Options<typeof defaultSettings>["migrations"
     ]);
   },
   "9.1.0": (migrationStore) => {
-    buildMigration("9.1.0", migrationStore, [{ key: settings.discord.cycleStatus, value: false }]);
+    buildMigration("9.1.0", migrationStore, [
+      { key: settings.discord.cycleStatus, value: false },
+      { key: settings.advanced.mprisLocalAlbumArt, value: false },
+    ]);
   },
 };
 

@@ -1,10 +1,14 @@
+import { pathToFileURL } from "node:url";
 import { type BrowserWindow, ipcMain } from "electron";
 import Player from "mpris-service";
 
 import { globalEvents } from "../../constants/globalEvents";
+import { settings } from "../../constants/settings";
 import type { MediaInfo } from "../../models/mediaInfo";
 import { MediaStatus } from "../../models/mediaStatus";
 import { ObjectToDotNotation } from "../../scripts/objectUtilities";
+import { settingsStore } from "../../scripts/settingsStore";
+import { isAlbumArtPath } from "../icon/albumArt";
 import { Logger } from "../logger";
 import { convertMicrosecondsToSeconds, convertSecondsToMicroseconds } from "../time/parse";
 import {
@@ -259,6 +263,15 @@ export class MprisService {
   }
 
   /**
+   * Some clients (e.g. GNOME Shell) load a remote artUrl on their main thread, freezing the desktop
+   * on every track change. Publish the already downloaded album art instead, but only if the
+   * (renderer-supplied) path really is one of our album art files.
+   */
+  private resolveLocalArtUrl(localAlbumArt?: string): string {
+    return isAlbumArtPath(localAlbumArt) ? pathToFileURL(localAlbumArt).href : "";
+  }
+
+  /**
    * Assign the full D-Bus metadata object. This is what triggers the
    * PropertiesChanged signal, so it must only be called when the track actually
    * changes (not on every polling tick).
@@ -336,7 +349,9 @@ export class MprisService {
       const safeTrackId = this.sanitizeTrackIdForDbus(mediaInfo.trackId);
       const safeDuration = this.safeNumber(mediaInfo.durationInSeconds, 0);
       const safeVolume = Math.max(0, Math.min(1, this.safeNumber(mediaInfo.volume, 1.0)));
-      const artUrl = this.resolveArtUrl(mediaInfo.image);
+      const artUrl = settingsStore.get<string, boolean>(settings.advanced.mprisLocalAlbumArt)
+        ? this.resolveLocalArtUrl(mediaInfo.localAlbumArt)
+        : this.resolveArtUrl(mediaInfo.image);
 
       // Build a snapshot key from the static track fields.  We intentionally
       // exclude time-varying fields (currentInSeconds, current, status, …) so

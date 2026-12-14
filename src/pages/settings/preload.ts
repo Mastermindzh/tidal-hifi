@@ -102,7 +102,8 @@ let adBlock: HTMLInputElement,
   discord_using_text: HTMLInputElement,
   userAgent: HTMLInputElement,
   controllerType: HTMLSelectElement,
-  notificationImageDownscaling: HTMLInputElement;
+  notificationImageDownscaling: HTMLInputElement,
+  mprisLocalAlbumArt: HTMLInputElement;
 
 async function getThemeFiles() {
   const selectElement = document.getElementById("themesList") as HTMLSelectElement;
@@ -297,6 +298,7 @@ function refreshSettings() {
     notificationImageDownscaling.checked = settingsStore.get(
       settings.advanced.notificationImageDownscaling,
     );
+    mprisLocalAlbumArt.checked = settingsStore.get(settings.advanced.mprisLocalAlbumArt);
 
     // initialize hotkeys
     initializeHotkeys(hotkeySearch, hotkeysList);
@@ -480,6 +482,7 @@ window.addEventListener("DOMContentLoaded", () => {
   userAgent = get("userAgent");
   controllerType = get<HTMLSelectElement>("controllerType");
   notificationImageDownscaling = get("notificationImageDownscaling");
+  mprisLocalAlbumArt = get("mprisLocalAlbumArt");
   windowTransparency = get("windowTransparency");
   showCustomTitlebar = get("showCustomTitlebar");
 
@@ -547,4 +550,5 @@ window.addEventListener("DOMContentLoaded", () => {
   addInputListener(userAgent, settings.advanced.userAgent);
   addSelectListener(controllerType, settings.advanced.controllerType);
   addInputListener(notificationImageDownscaling, settings.advanced.notificationImageDownscaling);
+  addInputListener(mprisLocalAlbumArt, settings.advanced.mprisLocalAlbumArt);
 });

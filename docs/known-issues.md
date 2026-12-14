@@ -19,6 +19,7 @@ This document lists known bugs and issues with Tidal Hi-Fi along with workaround
   - [Discord RPC not working with native Discord/Vesktop and Flatpak TIDAL Hi-Fi](#discord-rpc-not-working-with-native-discordvesktop-and-flatpak-tidal-hi-fi)
   - [Discord RPC not working between Flatpaks (TIDAL Hi-Fi + Discord/Vesktop)](#discord-rpc-not-working-between-flatpaks-tidal-hi-fi--discordvesktop)
   - [Volume resets on restart](#volume-resets-on-restart)
+  - [Desktop freezes on track change (GNOME, MPRIS)](#desktop-freezes-on-track-change-gnome-mpris)
   - [Audio quality](#audio-quality)
 
 <!-- tocstop -->
@@ -149,6 +150,12 @@ Some users notice their volume resets to a specific level (e.g. ~48%) when resta
 1. Click your profile picture (top right)
 2. Go to **Settings**
 3. Turn off **Normalize volume**
+
+## Desktop freezes on track change (GNOME, MPRIS)
+
+On some desktops (e.g. GNOME Shell) the whole desktop freezes for a second or more on every track change or play/pause while MPRIS is enabled. GNOME Shell loads the remote album art image published over MPRIS on its main thread (#1029).
+
+**Fix**: enable **Local MPRIS album art** in Settings > Advanced, which publishes the already downloaded album art instead.
 
 ## Audio quality
 
