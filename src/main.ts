@@ -1,6 +1,6 @@
 import path from "node:path";
 import { initialize } from "@electron/remote/main";
-import { app, BrowserWindow, components, ipcMain, screen, session, shell } from "electron";
+import { app, BrowserWindow, components, dialog, ipcMain, screen, session, shell } from "electron";
 
 import { globalEvents } from "./constants/globalEvents";
 import { settings } from "./constants/settings";
@@ -18,7 +18,11 @@ import { Logger } from "./features/logger";
 import { addAltKeyMenuBarHandler } from "./features/menuBar/altMenuBar";
 import { MprisService } from "./features/mpris/mprisService";
 import { SharingService } from "./features/sharingService/sharingService";
-import { injectThemeCss, injectThemeCssIfChanged } from "./features/theming/theming";
+import {
+  injectThemeCss,
+  injectThemeCssIfChanged,
+  watchSelectedUserTheme,
+} from "./features/theming/theming";
 import { isLaunchData, resolveLaunchTarget, type LaunchData } from "./features/tidal/launchTarget";
 import { tidalUrl } from "./features/tidal/url";
 import { injectTitlebarStyles } from "./features/titlebar/titlebar";
@@ -181,6 +185,16 @@ function configureUserAgent() {
   ) {
     mainWindow.webContents.setUserAgent(customUserAgent);
   }
+}
+
+/**
+ * The selected user theme's file changed on disk: re-apply it in every themed window.
+ */
+function onThemeFileChanged() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    void injectThemeCss(app, mainWindow.webContents);
+  }
+  refreshSettingsWindowTheme(true);
 }
 
 function createWindow({ x = 0, y = 0, backgroundColor = "white" } = {}) {
@@ -407,6 +421,8 @@ function initializeWindowAndServices() {
   createWindow();
   addMenu(mainWindow);
   createSettingsWindow();
+  // Re-apply a user theme live when its file is rewritten on disk.
+  watchSelectedUserTheme(app, onThemeFileChanged);
   if (settingsStore.get(settings.trayIcon)) {
     addTray(mainWindow, { icon });
     refreshTray(mainWindow);
@@ -417,7 +433,7 @@ function initializeWindowAndServices() {
   if (settingsStore.get(settings.enableDiscord)) {
     initRPC();
   }
-  if (settingsStore.get(settings.mpris)) {
+  if (settingsStore.get(settings.mpris) && MprisService.isSupported()) {
     mprisService = new MprisService(mainWindow);
     mprisService.initialize();
   }
@@ -438,7 +454,13 @@ app.on("ready", async () => {
     setupAdBlock();
     Logger.log("components ready:", components.status());
 
-    initializeWindowAndServices();
+    // Errors in this async handler would otherwise be silently swallowed.
+    try {
+      initializeWindowAndServices();
+    } catch (error) {
+      Logger.log("Failed to initialize window and services", error);
+      dialog.showErrorBox("TIDAL Hi-Fi failed to start correctly.", String(error));
+    }
   } else {
     gracefulExit();
   }
@@ -520,6 +542,8 @@ ipcMain.on(globalEvents.storeChanged, () => {
   // changes apply live without flickering the window on unrelated settings.
   void injectThemeCssIfChanged(app, mainWindow.webContents);
   refreshSettingsWindowTheme();
+  // The selected theme may have changed, so move the file watch along with it.
+  watchSelectedUserTheme(app, onThemeFileChanged);
 
   // Notify the main renderer so it can re-apply settings that are otherwise only
   // read at startup (hotkeys, window title).
@@ -532,7 +556,7 @@ ipcMain.on(globalEvents.storeChanged, () => {
   }
 
   // Handle MPRIS settings changes
-  if (settingsStore.get(settings.mpris) && !mprisService) {
+  if (settingsStore.get(settings.mpris) && !mprisService && MprisService.isSupported()) {
     mprisService = new MprisService(mainWindow);
     mprisService.initialize();
     Logger.log("MPRIS service enabled and initialized");

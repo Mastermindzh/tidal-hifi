@@ -1,5 +1,4 @@
-import path from "node:path";
-import { app, type BrowserWindow } from "electron";
+import { type BrowserWindow, ipcMain } from "electron";
 import Player from "mpris-service";
 
 import { globalEvents } from "../../constants/globalEvents";
@@ -33,16 +32,12 @@ export class MprisService {
 
   constructor(private readonly mainWindow: BrowserWindow) {}
 
-  initialize(): void {
-    if (process.platform !== "linux") {
-      return;
-    }
+  /** MPRIS is a D-Bus interface, which only exists on Linux. */
+  static isSupported(): boolean {
+    return process.platform === "linux";
+  }
 
-    this.artCache = new MprisArtCache(
-      getLocalAlbumArtPath(),
-      path.join(app.getPath("userData"), "mpris-art"),
-      Logger.log,
-    );
+  initialize(): void {
     this.createMprisPlayer();
   }
 
@@ -99,8 +94,10 @@ export class MprisService {
         this.player = null; // Clean up previous instance
       }
 
+      const appId = process.env.FLATPAK_ID || "tidal-hifi";
+
       this.player = Player({
-        name: "tidal-hifi",
+        name: appId,
         identity: "Tidal Hi-Fi",
         supportedUriSchemes: ["file"],
         supportedMimeTypes: [
@@ -111,7 +108,7 @@ export class MprisService {
           "audio/wav",
         ],
         supportedInterfaces: ["player"],
-        desktopEntry: "tidal-hifi",
+        desktopEntry: appId,
       });
 
       this.setupEventListeners();
@@ -246,7 +243,7 @@ export class MprisService {
     if (!this.player) return;
 
     this.player.on("quit", () => {
-      this.sendToRenderer(globalEvents.quit);
+      ipcMain.emit(globalEvents.quit);
     });
   }
 

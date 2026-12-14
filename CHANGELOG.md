@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [9.1.0]
+
+### added
+
+- Discord: option to cycle the compact status between the artist and the track title every 10 seconds (fixes #1027)
+- Theming: the selected user theme is re-applied live when its CSS file changes on disk, without a restart or interrupting playback (#1034)
+- Windows and macOS release builds are now VMP signed through castlabs EVS. TIDAL's DRM expects that signature on those platforms; without it playback stops with error S6007 (#993). Builds you make yourself are not signed, see [known issues](./docs/known-issues.md#drm-not-working-on-windows-error-s6007).
+
+### fixes
+
+- Media keys not working when running as a Flatpak: the MPRIS player now registers under the Flatpak app ID (#1031)
+- macOS: the tray icon was drawn at its full size, making it huge or pushing it out of the menu bar entirely. Icons taller than the menu bar are now scaled down (#1035)
+- macOS: fixed the application menu label and stopped creating the Linux-only MPRIS service on other platforms. Errors during startup, including the API failing to start, are now logged and shown in a dialog instead of being silently swallowed (#1035)
+- macOS: the app is now ad-hoc code signed. Unsigned builds, such as 9.0.1, are reported by macOS as "damaged" after downloading; signed ones get the regular "could not verify" prompt instead, see [known issues](./docs/known-issues.md#macos-refuses-to-open-the-app-not-opened-or-damaged).
+
 ## [9.0.1]
 
 ### fixes
