@@ -1,0 +1,84 @@
+name: Signed build (manual)
+# Builds the macOS and/or Windows app exactly like a release does (production build,
+# VMP signed through castlabs EVS) without publishing anything. Download the result
+# from the run's artifacts to test it before tagging a release.
+permissions:
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Platform to build"
+        type: choice
+        options:
+          - mac
+          - windows
+          - both
+        default: mac
+
+jobs:
+  build_on_mac:
+    if: ${{ inputs.platform == 'mac' || inputs.platform == 'both' }}
+    runs-on: macos-latest
+    env:
+      ENABLE_EVS_SIGNING: "true"
+    steps:
+      - uses: actions/checkout@master
+      - uses: actions/setup-node@master
+        with:
+          node-version: 24.12.0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: npm install
+      - name: Install castlabs EVS
+        run: python3 -m pip install --upgrade castlabs-evs
+      - name: Refresh EVS auth
+        # Only this step gets the credentials; the build signs with the tokens it caches.
+        env:
+          EVS_ACCOUNT_NAME: ${{ secrets.EVS_ACCOUNT_NAME }}
+          EVS_PASSWD: ${{ secrets.EVS_PASSWD }}
+        run: python3 -m castlabs_evs.account -n reauth
+      - run: npm run build-mac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-signed-build
+          path: |
+            dist/*.dmg
+            dist/*.zip
+      # Fails on a missing, broken or development-only signature. Runs after the upload
+      # so the build can still be inspected when it does.
+      - name: Verify VMP signature
+        run: python3 -m castlabs_evs.vmp -n verify-pkg dist/mac-arm64
+
+  build_on_windows:
+    if: ${{ inputs.platform == 'windows' || inputs.platform == 'both' }}
+    runs-on: windows-latest
+    env:
+      ENABLE_EVS_SIGNING: "true"
+    steps:
+      - uses: actions/checkout@master
+      - uses: actions/setup-node@master
+        with:
+          node-version: 24.12.0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: npm install
+      - name: Install castlabs EVS
+        run: py -3 -m pip install --upgrade castlabs-evs
+      - name: Refresh EVS auth
+        # Only this step gets the credentials; the build signs with the tokens it caches.
+        env:
+          EVS_ACCOUNT_NAME: ${{ secrets.EVS_ACCOUNT_NAME }}
+          EVS_PASSWD: ${{ secrets.EVS_PASSWD }}
+        run: py -3 -m castlabs_evs.account -n reauth
+      - run: npm run build-win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-signed-build
+          path: dist/*.msi
+      # Fails on a missing, broken or development-only signature. Runs after the upload
+      # so the build can still be inspected when it does.
+      - name: Verify VMP signature
+        run: py -3 -m castlabs_evs.vmp -n verify-pkg dist/win-unpacked

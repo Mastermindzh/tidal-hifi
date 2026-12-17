@@ -81,11 +81,12 @@ export const closeSettingsWindow = () => {
 /**
  * Re-inject the theme/custom CSS into the settings window when it has actually
  * changed, so theme changes preview live without flickering on unrelated
- * setting updates.
+ * setting updates. `force` skips that check, for when the theme file itself changed.
  */
-export const refreshSettingsWindowTheme = () => {
+export const refreshSettingsWindowTheme = (force = false) => {
   if (settingsWindow) {
-    injectThemeCssIfChanged(app, settingsWindow.webContents);
+    if (force) injectThemeCss(app, settingsWindow.webContents);
+    else injectThemeCssIfChanged(app, settingsWindow.webContents);
   }
 };
 

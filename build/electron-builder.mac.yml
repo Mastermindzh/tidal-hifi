@@ -1,0 +1,9 @@
+extends: ./build/electron-builder.base.yml
+afterPack: ./scripts/evs-sign.js
+mac:
+  # Ad-hoc code sign the app. Without a signature macOS reports a downloaded build as
+  # "damaged"; with one it shows the regular "could not verify" prompt, which users can
+  # get past, see docs/known-issues.md. Change this when signing with a Developer ID.
+  identity: "-"
+  # The hardened runtime only matters for notarized apps.
+  hardenedRuntime: false

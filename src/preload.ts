@@ -410,7 +410,9 @@ tidalController.onMediaInfoUpdate(async (newState) => {
     // update the window title with the new info
     applyWindowTitle();
 
-    // Download the best available image for local use
+    // Download the best available image for local use. Clear the previous track's art first so
+    // updates sent while downloading don't pair this track with the old (or half-written) file.
+    currentMediaInfo.localAlbumArt = "";
     let imageUrlToDownload = "";
 
     // Try to download image first, fallback to icon
@@ -421,10 +423,15 @@ tidalController.onMediaInfoUpdate(async (newState) => {
     }
 
     if (imageUrlToDownload) {
-      currentMediaInfo.localAlbumArt = await ipcRenderer.invoke(
+      const localAlbumArt = await ipcRenderer.invoke(
         bridgeChannels.downloadAlbumArt,
         imageUrlToDownload,
       );
+      // A newer track started while downloading; its own update handles the album art.
+      if (currentSong !== songDashArtistTitle) {
+        return;
+      }
+      currentMediaInfo.localAlbumArt = localAlbumArt;
     } else {
       currentMediaInfo.localAlbumArt = "";
     }

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "TIDAL Hi-Fi API",
-    "version": "9.0.1",
+    "version": "9.1.0",
     "description": "",
     "license": {
       "name": "MIT",
@@ -911,7 +911,7 @@
           "duration": "3:45",
           "durationInSeconds": 225,
           "image": "https://example.com/sample-image.jpg",
-          "localAlbumArt": "/path/to/downloaded/current.jpg",
+          "localAlbumArt": "/path/to/album-art/0123456789abcdef.jpg",
           "favorite": true,
           "player": {
             "status": "playing",
