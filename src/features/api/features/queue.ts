@@ -25,7 +25,7 @@ const queuePositions: QueuePosition[] = ["next", "last"];
  */
 function runQueueOperation(
   operation: QueueOperation,
-  trackId: string | null,
+  trackId: number | null,
   position: QueuePosition,
 ): QueueResult {
   // Type-only references are erased when compiled, so this function stays self-contained.
@@ -60,7 +60,7 @@ function runQueueOperation(
     store.dispatch({
       type: "playQueue/ADD_MEDIA_ITEMS_TO_QUEUE",
       payload: {
-        mediaItemIds: [Number(trackId)],
+        mediaItemIds: [trackId],
         position,
         sourceContext: { id: null, type: "UNKNOWN" },
       },
@@ -68,7 +68,7 @@ function runQueueOperation(
     return { ok: true };
   }
   // play / remove: the first upcoming entry of that track
-  const index = ids.findIndex((id, i) => i > currentIndex && id === trackId);
+  const index = ids.findIndex((id, i) => i > currentIndex && id === String(trackId));
   if (index < 0) return { ok: false, reason: "not-in-queue" };
   if (operation === "play") {
     store.dispatch({ type: "playQueue/MOVE_TO", payload: index });
@@ -81,18 +81,19 @@ function runQueueOperation(
   return { ok: true };
 }
 
-const isTrackId = (value: unknown): value is string =>
-  typeof value === "string" && /^\d{1,15}$/.test(value);
+/** A Tidal track id as a number (at most 15 digits, so it stays exact), or null if it isn't one */
+const parseTrackId = (value: unknown): number | null =>
+  typeof value === "string" && /^\d{1,15}$/.test(value) ? Number.parseInt(value, 10) : null;
 
 export const addQueueControl = (expressApp: Router, mainWindow: BrowserWindow) => {
   const run = async (
     res: Response,
     operation: QueueOperation,
-    trackId: string | null = null,
+    trackId: number | null = null,
     position: QueuePosition = "last",
   ) => {
     try {
-      // Only validated values (digits, a known position) are put into the code.
+      // No request text goes into the code: the track id is a number and the position one of two literals.
       const result: QueueResult = await mainWindow.webContents.executeJavaScript(
         `(${runQueueOperation.toString()})(${JSON.stringify(operation)}, ${JSON.stringify(trackId)}, ${JSON.stringify(position)})`,
       );
@@ -116,8 +117,8 @@ export const addQueueControl = (expressApp: Router, mainWindow: BrowserWindow) =
   const withTrackId =
     (operation: QueueOperation) =>
     (req: Request, res: Response): void => {
-      const { trackId } = req.params;
-      if (!isTrackId(trackId)) {
+      const trackId = parseTrackId(req.params.trackId);
+      if (trackId === null) {
         res
           .status(400)
           .type("text/plain")
@@ -128,15 +129,16 @@ export const addQueueControl = (expressApp: Router, mainWindow: BrowserWindow) =
         void run(res, operation, trackId);
         return;
       }
-      const position = req.query.position ?? "last";
-      if (typeof position !== "string" || !queuePositions.includes(position as QueuePosition)) {
+      const requested = req.query.position ?? "last";
+      const position = queuePositions.find((known) => known === requested);
+      if (!position) {
         res
           .status(400)
           .type("text/plain")
           .send(`Invalid position, expected one of: ${queuePositions.join(", ")}`);
         return;
       }
-      void run(res, operation, trackId, position as QueuePosition);
+      void run(res, operation, trackId, position);
     };
 
   if (settingsStore.get(settings.playBackControl)) {
