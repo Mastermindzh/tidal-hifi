@@ -19,6 +19,12 @@ snap:
         content: gnome-42-2204
         target: $SNAP/gnome-platform
         default-provider: gnome-42-2204
+  # linux.desktop.entry.Icon ("tidal-hifi") overrides electron-builder's snap default,
+  # but that theme name doesn't exist on the host, so the launcher shows a generic icon.
+  # snapd only resolves icons in exported desktop files via a ${SNAP}/meta/gui path.
+  desktop:
+    entry:
+      Icon: "${SNAP}/meta/gui/icon.png"
   layout:
     /usr/share/icons/hicolor/256x256/apps/tidal-hifi.png:
       symlink: $SNAP/meta/gui/icon.png
