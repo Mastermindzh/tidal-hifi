@@ -169,6 +169,175 @@
         }
       }
     },
+    "/player/queue": {
+      "get": {
+        "summary": "Get the play queue",
+        "tags": [
+          "queue"
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayQueue"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/QueueFailed"
+          },
+          "503": {
+            "$ref": "#/components/responses/QueueUnavailable"
+          }
+        }
+      }
+    },
+    "/player/queue/add/{trackId}": {
+      "post": {
+        "summary": "Add a track to the play queue (best effort, an id Tidal doesn't know is ignored by Tidal)",
+        "tags": [
+          "queue"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trackId",
+            "description": "Tidal ID of the track",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "15257936"
+          },
+          {
+            "in": "query",
+            "name": "position",
+            "description": "`next` plays it right after the current track. `last` adds it after the tracks already added to the queue, like Tidal's own \"Add to queue\" (before the rest of the album or playlist that is playing).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "next",
+                "last"
+              ],
+              "default": "last"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidQueueRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/QueueFailed"
+          },
+          "503": {
+            "$ref": "#/components/responses/QueueUnavailable"
+          }
+        }
+      }
+    },
+    "/player/queue/play/{trackId}": {
+      "post": {
+        "summary": "Jump to a track in the upcoming queue (its first entry), without skipping through the tracks before it",
+        "tags": [
+          "queue"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trackId",
+            "description": "Tidal ID of the track",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "15257936"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidQueueRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotInQueue"
+          },
+          "500": {
+            "$ref": "#/components/responses/QueueFailed"
+          },
+          "503": {
+            "$ref": "#/components/responses/QueueUnavailable"
+          }
+        }
+      }
+    },
+    "/player/queue/{trackId}": {
+      "delete": {
+        "summary": "Remove a track from the upcoming queue (its first entry)",
+        "tags": [
+          "queue"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trackId",
+            "description": "Tidal ID of the track",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "15257936"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidQueueRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotInQueue"
+          },
+          "500": {
+            "$ref": "#/components/responses/QueueFailed"
+          },
+          "503": {
+            "$ref": "#/components/responses/QueueUnavailable"
+          }
+        }
+      }
+    },
     "/player/play": {
       "post": {
         "summary": "Play the current media",
@@ -801,6 +970,28 @@
   },
   "components": {
     "schemas": {
+      "PlayQueue": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "string",
+            "nullable": true,
+            "description": "Tidal ID of the track that is playing (or paused)",
+            "example": "15257936"
+          },
+          "next": {
+            "type": "array",
+            "description": "Tidal IDs of the upcoming tracks, in play order (shuffle included)",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "463900364",
+              "77640617"
+            ]
+          }
+        }
+      },
       "OkResponse": {
         "type": "string",
         "example": "OK"
@@ -938,9 +1129,55 @@
           "Artist2"
         ]
       }
+    },
+    "responses": {
+      "QueueUnavailable": {
+        "description": "The play queue is not available yet (Tidal is still loading)",
+        "content": {
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "QueueFailed": {
+        "description": "The queue operation failed in Tidal's page",
+        "content": {
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "InvalidQueueRequest": {
+        "description": "Invalid track id (or position)",
+        "content": {
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "NotInQueue": {
+        "description": "The track is not in the upcoming queue",
+        "content": {
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      }
     }
   },
   "tags": [
+    {
+      "name": "queue",
+      "description": "Read and change the play queue"
+    },
     {
       "name": "player",
       "description": "The player control API"

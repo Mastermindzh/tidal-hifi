@@ -9,6 +9,7 @@ import { Logger } from "../logger";
 import { addCurrentInfo } from "./features/current";
 import { addHealthEndpoint } from "./features/health";
 import { addPlaybackControl } from "./features/player";
+import { addQueueControl } from "./features/queue";
 import { addRemoteControl } from "./features/remote";
 import { addSettingsAPI } from "./features/settings/settings";
 import { addLegacyApi } from "./legacy";
@@ -46,6 +47,7 @@ const createApi = (mainWindow: BrowserWindow, port: number, hostname: string) =>
   addHealthEndpoint(expressApp);
   addLegacyApi(expressApp, mainWindow);
   addPlaybackControl(expressApp, mainWindow);
+  addQueueControl(expressApp, mainWindow);
   addCurrentInfo(expressApp);
   addSettingsAPI(expressApp, mainWindow);
   addRemoteControl(expressApp);
