@@ -54,7 +54,7 @@
     "express": "^5.2.1",
     "hotkeys-js": "^4.0.8",
     "mpris-service": "^2.1.2",
-    "sass": "1.102.0",
+    "sass": "2.3.0",
     "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
@@ -63,21 +63,21 @@
     "@types/node": "^24.19.1",
     "@types/swagger-ui-express": "^4.1.8",
     "copyfiles": "^2.4.1",
-    "electron": "github:castlabs/electron-releases#v44.5.1+wvcus",
-    "electron-builder": "~26.15.7",
+    "electron": "github:castlabs/electron-releases#v45.5.0+wvcus",
+    "electron-builder": "~26.18.0",
     "esbuild": "^0.28.2",
     "js-yaml": "^5.4.3",
     "markdown-toc": "^1.2.0",
     "node-abi": "^4.36.0",
     "nodemon": "^3.1.14",
-    "oxfmt": "0.75.0",
+    "oxfmt": "0.85.0",
     "oxlint": "^1.87.0",
     "swagger-jsdoc": "^6.3.0",
-    "tsc-watch": "^7.2.1",
+    "tsc-watch": "^8.0.0",
     "typescript": "^7.0.2"
   },
   "overrides": {
-    "dbus-next": "github:JellyBrick/node-dbus-next#51037a46ef3f9333b1496206d0e272cffc070fb3"
+    "dbus-next": "github:JellyBrick/node-dbus-next#1fb5ef0da84380edaefec6df30c8eb6062098404"
   },
   "engines": {
     "node": ">=24.13.0",

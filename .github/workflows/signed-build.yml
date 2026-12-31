@@ -26,10 +26,10 @@ jobs:
       - uses: actions/checkout@master
       - uses: actions/setup-node@master
         with:
-          node-version: 24.12.0
-      - uses: actions/setup-python@v5
+          node-version: 26.15.1
+      - uses: actions/setup-python@v7
         with:
-          python-version: "3.11"
+          python-version: "3.15"
       - run: npm install
       - name: Install castlabs EVS
         run: python3 -m pip install --upgrade castlabs-evs
@@ -40,7 +40,7 @@ jobs:
           EVS_PASSWD: ${{ secrets.EVS_PASSWD }}
         run: python3 -m castlabs_evs.account -n reauth
       - run: npm run build-mac
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: mac-signed-build
           path: |
@@ -60,10 +60,10 @@ jobs:
       - uses: actions/checkout@master
       - uses: actions/setup-node@master
         with:
-          node-version: 24.12.0
-      - uses: actions/setup-python@v5
+          node-version: 26.15.1
+      - uses: actions/setup-python@v7
         with:
-          python-version: "3.11"
+          python-version: "3.15"
       - run: npm install
       - name: Install castlabs EVS
         run: py -3 -m pip install --upgrade castlabs-evs
@@ -74,7 +74,7 @@ jobs:
           EVS_PASSWD: ${{ secrets.EVS_PASSWD }}
         run: py -3 -m castlabs_evs.account -n reauth
       - run: npm run build-win
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows-signed-build
           path: dist/*.msi
