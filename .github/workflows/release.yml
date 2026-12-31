@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@master
       - uses: actions/setup-node@master
         with:
-          node-version: 24.12.0
+          node-version: 26.15.1
       - run: npm install
       - run: npm run lint
       - run: npm run compile
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@master
       - uses: actions/setup-node@master
         with:
-          node-version: 24.12.0
+          node-version: 26.15.1
       - run: npm install
       - run: npm run build
       - name: Build unpacked and zip it
@@ -43,7 +43,7 @@ jobs:
           cd dist/linux-unpacked
           zip -r ../tidal-hifi-unpacked-linux.zip .
           cd ../..
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux-builds
           path: dist/
@@ -57,10 +57,10 @@ jobs:
       - uses: actions/checkout@master
       - uses: actions/setup-node@master
         with:
-          node-version: 24.12.0
-      - uses: actions/setup-python@v5
+          node-version: 26.15.1
+      - uses: actions/setup-python@v7
         with:
-          python-version: "3.11"
+          python-version: "3.15"
       - run: npm install
       - name: Install castlabs EVS
         run: python3 -m pip install --upgrade castlabs-evs
@@ -76,7 +76,7 @@ jobs:
           cd dist/mac-arm64
           zip -r ../tidal-hifi-mac-arm64-app.zip tidal-hifi.app
           cd ../..
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: mac-builds
           path: dist/
@@ -90,10 +90,10 @@ jobs:
       - uses: actions/checkout@master
       - uses: actions/setup-node@master
         with:
-          node-version: 24.12.0
-      - uses: actions/setup-python@v5
+          node-version: 26.15.1
+      - uses: actions/setup-python@v7
         with:
-          python-version: "3.11"
+          python-version: "3.15"
       - run: npm install
       - name: Install castlabs EVS
         run: py -3 -m pip install --upgrade castlabs-evs
@@ -104,7 +104,7 @@ jobs:
           EVS_PASSWD: ${{ secrets.EVS_PASSWD }}
         run: py -3 -m castlabs_evs.account -n reauth
       - run: npm run build-win
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows-builds
           path: dist/*.msi
@@ -120,7 +120,7 @@ jobs:
       - uses: actions/checkout@master
       - uses: actions/setup-node@master
         with:
-          node-version: 24.12.0
+          node-version: 26.15.1
       - run: npm install
       - run: npm run build-snap
       - name: Find snap file
@@ -134,7 +134,7 @@ jobs:
         with:
           snap: ${{ steps.find_snap.outputs.snap_file }}
           release: stable
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: snap-builds
           path: dist/*.snap
@@ -142,7 +142,7 @@ jobs:
   build_and_publish_snap_arm64:
     needs: quality
     # Must match the snap base (core22) because snapcraft runs in destructive mode.
-    runs-on: ubuntu-22.04-arm
+    runs-on: ubuntu-26.04-arm
     steps:
       - name: update apt
         run: sudo apt-get update
@@ -155,7 +155,7 @@ jobs:
       - uses: actions/checkout@master
       - uses: actions/setup-node@master
         with:
-          node-version: 24.12.0
+          node-version: 26.15.1
       - run: npm install
       # snapcraft's destructive mode runs apt-get and snap install itself, so it needs root.
       - run: sudo -E env "PATH=$PATH" "HOME=$HOME" npm run build-snap
@@ -164,7 +164,7 @@ jobs:
       - name: Restore file ownership after root build
         if: always()
         run: sudo chown -R "$(id -u):$(id -g)" "$HOME"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: snapcraft-logs-arm64
@@ -180,7 +180,7 @@ jobs:
         with:
           snap: ${{ steps.find_snap.outputs.snap_file }}
           release: stable
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: snap-builds-arm64
           path: dist/*.snap
@@ -199,7 +199,7 @@ jobs:
     steps:
       - uses: actions/checkout@master
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts/
 
@@ -207,7 +207,7 @@ jobs:
         run: find artifacts/ -type f | head -50
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}
@@ -234,7 +234,7 @@ jobs:
     env:
       AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Skip AUR publish when no key is configured
         if: env.AUR_SSH_PRIVATE_KEY == ''
@@ -246,7 +246,7 @@ jobs:
 
       - name: Publish tidal-hifi-git to AUR
         if: env.AUR_SSH_PRIVATE_KEY != ''
-        uses: KSXGitHub/github-actions-deploy-aur@v4.1.3
+        uses: KSXGitHub/github-actions-deploy-aur@v4.2.0
         with:
           pkgname: tidal-hifi-git
           pkgbuild: .aur/PKGBUILD
