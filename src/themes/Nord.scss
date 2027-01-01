@@ -54,3 +54,13 @@
   $border-subtle: #434c5e,
   $border-dim: #4c566a
 );
+
+// Keep the progress track distinct from the played portion when the hover
+// and accent colors match.
+[class*="scrubberBar"] {
+  background-color: transparent;
+}
+
+[class*="fillingBlock"][class*="range"] {
+  background-color: #2e3440;
+}
